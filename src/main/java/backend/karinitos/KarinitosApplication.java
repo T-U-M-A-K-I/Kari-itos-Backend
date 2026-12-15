@@ -9,5 +9,4 @@ public class KarinitosApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(KarinitosApplication.class, args);
 	}
-
 }
