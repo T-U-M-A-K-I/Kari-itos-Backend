@@ -1,9 +1,12 @@
 package backend.karinitos.controller;
 
 import backend.karinitos.dto.productos.*;
+import backend.karinitos.dto.presentaciones.ProductoDetalleDTO;
 import backend.karinitos.service.ProductosService;
+import backend.karinitos.service.PresentacionesService;
 
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.web.bind.annotation.*;
@@ -14,8 +17,9 @@ import org.springframework.web.bind.annotation.*;
 public class ProductosPublicController {
 
     private final ProductosService service;
+    private final PresentacionesService presentaciones;
 
-    // 1. Catálogo público
+    // 1. Listar catálogo público
 
     @GetMapping
     public PaginaDTO<ProductoPublicoDTO> listar(
@@ -24,7 +28,7 @@ public class ProductosPublicController {
         return service.catalogo(consulta, false, null);
     }
 
-    // 2. Productos destacados
+    // 2. Listar productos destacados
 
     @GetMapping("/destacados")
     public PaginaDTO<ProductoPublicoDTO> destacados(
@@ -33,7 +37,7 @@ public class ProductosPublicController {
         return service.catalogo(consulta, true, null);
     }
 
-    // 3. Productos por categoría
+    // 3. Listar productos por categoría
 
     @GetMapping("/categoria/{slug}")
     public PaginaDTO<ProductoPublicoDTO> porCategoria(
@@ -43,12 +47,12 @@ public class ProductosPublicController {
         return service.catalogo(consulta, false, slug);
     }
 
-    // 4. Detalle de producto
+    // 4. Consultar detalle con presentaciones
 
     @GetMapping("/{slug}")
-    public ProductoPublicoDTO detalle(
+    public ProductoDetalleDTO detalle(
             @PathVariable("slug") String slug) {
 
-        return service.buscarPorSlug(slug);
+        return presentaciones.detallePublico(slug);
     }
 }

@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -36,7 +38,12 @@ public class PresentacionesProductoModel {
     @Column(nullable = false, length = 120)
     private String nombre;
 
-    @Column(name = "precio_original", nullable = false, precision = 12, scale = 2)
+    @Column(
+        name = "precio_original",
+        nullable = false,
+        precision = 12,
+        scale = 2
+    )
     private BigDecimal precioOriginal;
 
     @ColumnDefault("0")
@@ -49,4 +56,12 @@ public class PresentacionesProductoModel {
     @ColumnDefault("true")
     @Column(nullable = false)
     private boolean activo = true;
+
+    @ManyToMany
+    @JoinTable(
+        name = "presentaciones_valores",
+        joinColumns = @JoinColumn(name = "id_presentacion"),
+        inverseJoinColumns = @JoinColumn(name = "id_valor")
+    )
+    private Set<ValoresAtributoModel> valores = new LinkedHashSet<>();
 }
