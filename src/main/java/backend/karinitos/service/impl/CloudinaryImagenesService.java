@@ -40,9 +40,20 @@ public class CloudinaryImagenesService implements ImagenesService {
     @Override
     public ImagenSubida subir(MultipartFile archivo, String carpeta) {
 
+        return subir(archivo, carpeta, id -> {
+        });
+    }
+
+    ImagenSubida subir(
+            MultipartFile archivo,
+            String carpeta,
+            java.util.function.Consumer<String> reservar) {
+
         byte[] bytes = validar(archivo);
 
         String id = carpeta + "/" + UUID.randomUUID();
+
+        reservar.accept(id);
 
         Map<?, ?> respuesta;
 
@@ -156,7 +167,6 @@ public class CloudinaryImagenesService implements ImagenesService {
         }
     }
 
-    
     // ==========================================
     // VALIDAR IMAGEN
     // ==========================================
