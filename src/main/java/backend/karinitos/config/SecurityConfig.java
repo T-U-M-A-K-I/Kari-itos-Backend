@@ -97,6 +97,8 @@ public class SecurityConfig {
                                                 .permitAll()
 
                                                 // Resto de operaciones protegidas
+
+                                                .requestMatchers(HttpMethod.GET, "/api/public/ofertas").permitAll()
                                                 .anyRequest().authenticated())
                                 
                                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(

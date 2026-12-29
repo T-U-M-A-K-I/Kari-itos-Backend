@@ -124,9 +124,9 @@ public class PresentacionesController {
 
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler({
-        PresentacionInvalidaException.class,
-        HttpMessageNotReadableException.class,
-        MethodArgumentTypeMismatchException.class
+            PresentacionInvalidaException.class,
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class
     })
     public Map<String, Object> invalido(Exception ex) {
 
@@ -136,20 +136,28 @@ public class PresentacionesController {
 
         return Map.of(
                 "status", 400,
-                "message", mensaje
-        );
+                "message", mensaje);
     }
 
     // Manejo de restricciones de integridad
 
     @ResponseStatus(HttpStatus.CONFLICT)
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public Map<String, Object> conflicto() {
+    public Map<String, Object> conflicto(
+            DataIntegrityViolationException ex) {
+
+        if (String.valueOf(
+                ex.getMostSpecificCause().getMessage()).contains("ks_precio_promocion")) {
+
+            return Map.of(
+                    "status", 409,
+                    "message",
+                    "El precio entra en conflicto con una promoción vigente o programada");
+        }
 
         return Map.of(
                 "status", 409,
                 "message",
-                "Revisa el SKU, el código de barras y el nombre de la presentación"
-        );
+                "Revisa el SKU, el código de barras y el nombre de la presentación");
     }
 }

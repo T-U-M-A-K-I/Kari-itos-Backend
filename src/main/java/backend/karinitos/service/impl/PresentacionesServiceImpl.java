@@ -64,8 +64,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
         if (!producto.equals(dto.idProducto())) {
             throw new ReglaNegocioException(
-                    "La presentación no puede cambiar de producto"
-            );
+                    "La presentación no puede cambiar de producto");
         }
 
         return guardar(List.of(dto), id).getFirst();
@@ -92,16 +91,14 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
             if (!id.equals(d.idProducto())) {
                 throw new PresentacionInvalidaException(
-                        "Usa un solo producto por lote"
-                );
+                        "Usa un solo producto por lote");
             }
 
             String codigo = identificador(d.codigo(), true);
 
             if (codigo != null && !manuales.add(codigo)) {
                 throw new ReglaNegocioException(
-                        "SKU repetido en el lote"
-                );
+                        "SKU repetido en el lote");
             }
 
             solicitados.addAll(d.valores());
@@ -126,8 +123,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
             if (seleccion.size() != d.valores().size()) {
                 throw new ReglaNegocioException(
-                        "ID de valor repetido"
-                );
+                        "ID de valor repetido");
             }
 
             var opciones = seleccion.stream()
@@ -146,8 +142,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
             if (nombre == null) {
                 throw new PresentacionInvalidaException(
-                        "Nombre obligatorio"
-                );
+                        "Nombre obligatorio");
             }
 
             String codigo = identificador(d.codigo(), true);
@@ -191,8 +186,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
             if (porId.size() != solicitados.size()) {
                 throw new RecursoNoEncontradoException(
-                        "Uno o más valores no existen"
-                );
+                        "Uno o más valores no existen");
             }
         }
 
@@ -215,8 +209,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
                     Locale.ROOT,
                     "%s-%06d",
                     prefijo,
-                    repo.siguienteSku()
-            );
+                    repo.siguienteSku());
 
         } while (manuales.contains(sku) || repo.existsByCodigoIgnoreCase(sku));
 
@@ -236,8 +229,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
                 || (long) pagina * tamano > Integer.MAX_VALUE) {
 
             throw new PresentacionInvalidaException(
-                    "Página inválida o tamaño fuera de 1 a 100"
-            );
+                    "Página inválida o tamaño fuera de 1 a 100");
         }
 
         var page = repo.ids(PageRequest.of(pagina, tamano));
@@ -245,19 +237,17 @@ public class PresentacionesServiceImpl implements PresentacionesService {
         List<PresentacionResponseDTO> contenido = page.isEmpty()
                 ? List.of()
                 : repo.findByIdPresentacionInOrderByIdPresentacionDesc(
-                        page.getContent()
-                )
-                .stream()
-                .map(this::respuesta)
-                .toList();
+                        page.getContent())
+                        .stream()
+                        .map(this::respuesta)
+                        .toList();
 
         return new PaginaDTO<>(
                 contenido,
                 pagina,
                 tamano,
                 page.getTotalElements(),
-                page.getTotalPages()
-        );
+                page.getTotalPages());
     }
 
     // ==========================================
@@ -279,8 +269,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
         if (em.find(ProductosModel.class, id) == null) {
             throw new RecursoNoEncontradoException(
-                    "Producto no encontrado"
-            );
+                    "Producto no encontrado");
         }
 
         return repo.findByProducto_IdProductoOrderByIdPresentacionAsc(id)
@@ -298,8 +287,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
         return respuesta(
                 repo.findByCodigoIgnoreCase(codigo)
-                        .orElseThrow(this::ausente)
-        );
+                        .orElseThrow(this::ausente));
     }
 
     // ==========================================
@@ -311,8 +299,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
 
         return respuesta(
                 repo.findByCodigoBarras(barras)
-                        .orElseThrow(this::ausente)
-        );
+                        .orElseThrow(this::ausente));
     }
 
     // ==========================================
@@ -326,8 +313,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
             PresentacionEstadoDTO dto) {
 
         var p = bloquear(
-                repo.productoDe(id).orElseThrow(this::ausente)
-        );
+                repo.productoDe(id).orElseThrow(this::ausente));
 
         var v = obtener(id);
 
@@ -336,8 +322,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
             verificarProducto(p);
 
             validarOpciones(
-                    cargar(ids(v.getValores())).values()
-            );
+                    cargar(ids(v.getValores())).values());
         }
 
         v.setActivo(dto.activo());
@@ -369,28 +354,42 @@ public class PresentacionesServiceImpl implements PresentacionesService {
     // ==========================================
 
     @Override
-    @Transactional(
-        readOnly = true,
-        isolation = Isolation.REPEATABLE_READ
-    )
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ProductoDetalleDTO detallePublico(String slug) {
 
         var p = productos.buscarPorSlug(slug);
 
+        var precios = new HashMap<Long, PrecioCatalogoModel>();
+
+        em.createQuery("""
+                FROM PrecioCatalogoModel v
+                WHERE v.idProducto = :id
+                """, PrecioCatalogoModel.class)
+                .setParameter("id", p.idProducto())
+                .getResultList()
+                .forEach(v -> precios.put(v.getIdPresentacion(), v));
+
         var opciones = repo
                 .findByProducto_IdProductoOrderByIdPresentacionAsc(
-                        p.idProducto()
-                )
+                        p.idProducto())
                 .stream()
-                .filter(v -> v.isActivo()
-                        && v.getPrecioOriginal().signum() > 0)
-                .map(v -> new PresentacionPublicaDTO(
-                        v.getIdPresentacion(),
-                        v.getCodigo(),
-                        v.getNombre(),
-                        v.getPrecioOriginal(),
-                        valores(v)
-                ))
+                .filter(v -> precios.containsKey(v.getIdPresentacion()))
+                .map(v -> {
+
+                    var precio = precios.get(v.getIdPresentacion());
+
+                    var fin = precio.getPrecioFinal();
+
+                    return new PresentacionPublicaDTO(
+                            v.getIdPresentacion(),
+                            v.getCodigo(),
+                            v.getNombre(),
+                            v.getPrecioOriginal(),
+                            valores(v),
+                            precio.getDisponible() > 0,
+                            fin,
+                            v.getPrecioOriginal().subtract(fin));
+                })
                 .toList();
 
         return new ProductoDetalleDTO(p, opciones);
@@ -405,13 +404,11 @@ public class PresentacionesServiceImpl implements PresentacionesService {
         var p = em.find(
                 ProductosModel.class,
                 id,
-                LockModeType.PESSIMISTIC_WRITE
-        );
+                LockModeType.PESSIMISTIC_WRITE);
 
         if (p == null) {
             throw new RecursoNoEncontradoException(
-                    "Producto no encontrado"
-            );
+                    "Producto no encontrado");
         }
 
         return p;
@@ -427,8 +424,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
                 || !Boolean.TRUE.equals(p.getCategoria().getActivo())) {
 
             throw new ReglaNegocioException(
-                    "El producto o la categoría están inactivos"
-            );
+                    "El producto o la categoría están inactivos");
         }
     }
 
@@ -444,8 +440,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
     private RecursoNoEncontradoException ausente() {
 
         return new RecursoNoEncontradoException(
-                "Presentación no encontrada"
-        );
+                "Presentación no encontrada");
     }
 
     // ==========================================
@@ -460,8 +455,7 @@ public class PresentacionesServiceImpl implements PresentacionesService {
                         x.getAtributo().getIdAtributo(),
                         x.getAtributo().getNombre(),
                         x.getIdValor(),
-                        x.getValor()
-                ))
+                        x.getValor()))
                 .sorted(Comparator.comparing(OpcionDTO::idAtributo))
                 .toList();
     }
@@ -482,7 +476,6 @@ public class PresentacionesServiceImpl implements PresentacionesService {
                 v.getStockMinimo(),
                 v.getCodigoBarras(),
                 v.isActivo(),
-                valores(v)
-        );
+                valores(v));
     }
 }

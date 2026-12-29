@@ -5,10 +5,14 @@ import java.util.List;
 
 public record PresentacionPublicaDTO(
 
-    Long idPresentacion,
-    String codigo,
-    String nombre,
-    BigDecimal precioOriginal,
-    List<OpcionDTO> valores
+        Long idPresentacion,
+        String codigo,
+        String nombre,
+        BigDecimal precioOriginal,
+        List<OpcionDTO> valores,
+        boolean disponible,
+
+        BigDecimal precioFinal,
+        BigDecimal ahorro
 
 ) {}
